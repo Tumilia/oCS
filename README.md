@@ -1,3 +1,5 @@
+<p align="center"><img src="art/icon-256.png" width="96" alt="oCS"></p>
+
 # oCS（o2418's Call Script）
 
 **办公室呼叫班级系统** · 当前版本 **v1.3**
