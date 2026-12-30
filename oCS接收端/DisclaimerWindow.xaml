@@ -1,0 +1,25 @@
+<Window x:Class="OCSReceiver.DisclaimerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="oCS 免责声明"
+        Width="640" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Topmost="True" ShowInTaskbar="False"
+        FontFamily="Microsoft YaHei"
+        Background="#F8FAFC">
+    <StackPanel Margin="34,28,34,26">
+        <TextBlock Text="oCS 免责声明" FontSize="20" FontWeight="Bold" Margin="0,0,0,18"/>
+        <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="24" Margin="0,0,0,12"
+                   Text="oCS 不提供任何数据存储服务，仅将用户填写的信息发送至用户自行配置的 TinyWebDB 服务器，并从该服务器读取通知数据。"/>
+        <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="24" Margin="0,0,0,12"
+                   Text="本程序与任何 TinyWebDB 服务器、平台或服务提供商均无关，未获得其授权、合作或背书。"/>
+        <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="24" Margin="0,0,0,12"
+                   Text="oCS 不会主动将密钥发送到用户所配置的 TinyWebDB 地址以外的位置；但本工具包含纯前端页面与本地运行程序，请自行妥善保管配置与密钥，不要在公用电脑上保存敏感凭据。"/>
+        <TextBlock TextWrapping="Wrap" FontSize="13.5" LineHeight="24" Margin="0,0,0,6"
+                   Text="请用户自行评估使用风险。因 TinyWebDB 服务、网络环境、浏览器本地存储、第三方服务器或用户自身操作导致的数据泄露、数据丢失、服务中断或其他损失，oCS 及作者不承担责任。"/>
+        <Button x:Name="AcceptBtn" Content="我已阅读并继续" IsDefault="True"
+                FontSize="15" FontWeight="Bold" Padding="10,9" Margin="0,16,0,0"
+                Click="AcceptBtn_Click"/>
+    </StackPanel>
+</Window>

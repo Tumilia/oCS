@@ -78,12 +78,28 @@
   .call-close:hover { filter: brightness(1.08); }
   .footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 20px; }
   #manualPanel { display: none; border-top: 1px dashed #e2e8f0; margin-top: 10px; padding-top: 12px; }
+  /* ===== 免责声明 ===== */
+  #discOverlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1100;
+    background: rgba(15, 23, 42, .55);
+    display: flex; align-items: center; justify-content: center;
+    animation: cardIn .3s ease;
+  }
+  #discCard {
+    background: #fff; border-radius: 14px; padding: 30px 36px; width: 640px; max-width: 92vw;
+    max-height: 86vh; overflow-y: auto;
+    box-shadow: 0 10px 44px rgba(15, 23, 42, .35);
+  }
+  #discCard h2 { font-size: 19px; margin: 0 0 16px; color: #0f172a; }
+  #discCard p { font-size: 13.5px; line-height: 1.9; color: #334155; margin: 0 0 12px; text-align: justify; }
+  #discBtn { width: 100%; margin-top: 8px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>oCS 网页接收端 <span class="sub">o2418's Call Script · 请保持本页面打开</span>
     <button class="btn" id="soundBtn" type="button" style="float:right;font-size:12px;padding:5px 12px">🔊 开启提示音</button>
+    <button class="btn" id="discBtnTop" type="button" style="float:right;font-size:12px;padding:5px 12px;margin-right:8px">📜 免责声明</button>
   </h1>
 
   <div class="card">
@@ -130,11 +146,23 @@
   <div id="statusBar" class="warn"><span class="dot"></span><span id="statusText">尚未开始轮询</span></div>
 
   <div class="card" style="padding:14px 20px">
-    <h2 style="margin-bottom:6px">② 呼叫墙（多条通知同时显示，时间到自动消失）</h2>
+    <h2 style="margin-bottom:6px">② 呼叫墙（多条通知同时显示；强制显示的卡片时间到后保留、可手动关闭）</h2>
   </div>
   <div id="wall"><div class="wall-empty" id="wallEmpty">⏳ 等待呼叫…（配置完成并连接成功后，新呼叫会出现在这里）</div></div>
 
-  <div class="footer">oCS 网页接收端 · 数据存储：TinyWebDB（tinywebdb.appinventor.space）· 展示后自动回写 show=1 · 定期清理已展示超过 24 小时 / 超出最近 100 条的旧条目</div>
+  <div class="footer">oCS v1.3 网页接收端 · 数据存储：TinyWebDB（tinywebdb.appinventor.space）· 展示后自动回写 show=1 · 定期清理已展示超过 24 小时 / 超出最近 100 条的旧条目</div>
+</div>
+
+<!-- 免责声明（首次启动必须同意；之后不再自动弹出） -->
+<div id="discOverlay" style="display:none">
+  <div id="discCard">
+    <h2>oCS 免责声明</h2>
+    <p>oCS 不提供任何数据存储服务，仅将用户填写的信息发送至用户自行配置的 TinyWebDB 服务器，并从该服务器读取通知数据。</p>
+    <p>本程序与任何 TinyWebDB 服务器、平台或服务提供商均无关，未获得其授权、合作或背书。</p>
+    <p>oCS 不会主动将密钥发送到用户所配置的 TinyWebDB 地址以外的位置；但本工具包含纯前端页面与本地运行程序，请自行妥善保管配置与密钥，不要在公用电脑上保存敏感凭据。</p>
+    <p>请用户自行评估使用风险。因 TinyWebDB 服务、网络环境、浏览器本地存储、第三方服务器或用户自身操作导致的数据泄露、数据丢失、服务中断或其他损失，oCS 及作者不承担责任。</p>
+    <button class="btn primary" id="discBtn" type="button">我已阅读并继续</button>
+  </div>
 </div>
 
 <script>
@@ -562,6 +590,8 @@ $("mSave").addEventListener("click", function () {
   startPolling();
 });
 $("soundBtn").addEventListener("click", enableSound);
+$("discBtnTop").addEventListener("click", showDisclaimer);
+$("discBtn").addEventListener("click", acceptDisclaimer);
 document.addEventListener("click", function once() {
   // 首次任意点击时尝试解锁音频（浏览器自动播放策略）
   try {
@@ -571,10 +601,33 @@ document.addEventListener("click", function once() {
   document.removeEventListener("click", once);
 }, { once: true });
 
+/* ---------- 免责声明（首次必须同意；同意前不启动接收） ---------- */
+var DISCLAIMER_KEY = "ocs-disclaimer-accepted-webrecv";
+var disclaimerOpen = false;
+function showDisclaimer() {
+  disclaimerOpen = true;
+  $("discOverlay").style.display = "flex";
+}
+function acceptDisclaimer() {
+  disclaimerOpen = false;
+  $("discOverlay").style.display = "none";
+  try { localStorage.setItem(DISCLAIMER_KEY, "1"); } catch (e) { /* 忽略 */ }
+  if (cfgLoaded()) {
+    startPolling();
+  } else {
+    setStatus("⚠ 尚未配置：请导入连接配置或手工填写", "warn");
+  }
+}
+
 /* ---------- 启动 ---------- */
-loadCfg();
+loadCfg(); // 配置照常读取（不阻塞）
 loadShown();
-if (cfgLoaded()) {
+var disclaimerAccepted = false;
+try { disclaimerAccepted = localStorage.getItem(DISCLAIMER_KEY) === "1"; } catch (e) { /* 忽略 */ }
+if (!disclaimerAccepted) {
+  showDisclaimer();
+  setStatus("⚠ 请先阅读并同意免责声明（之后不再自动弹出）", "warn");
+} else if (cfgLoaded()) {
   startPolling();
 } else {
   setStatus("⚠ 尚未配置：请导入连接配置或手工填写", "warn");

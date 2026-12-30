@@ -80,10 +80,25 @@ public partial class App
 
         ConfigStore.Load();
         Logger.Configure(ConfigStore.Current.Secret, ConfigStore.Current.User);
-        Logger.Log($"=== oCS 接收端启动（v1.2.0，已配置={ConfigStore.Current.IsConfigured}，--settings={_openSettingsOnStart}）===");
+        Logger.Log($"=== oCS 接收端启动（v1.3，已配置={ConfigStore.Current.IsConfigured}，--settings={_openSettingsOnStart}）===");
 
         CreateTray();
         StartIpcListener();
+
+        // 首次启动：必须先同意免责声明才能继续操作（配置已加载、不阻塞读取；
+        // 免责声明关闭前不启动轮询接收）
+        if (!ConfigStore.Current.DisclaimerAccepted)
+        {
+            Logger.Log("显示免责声明（首次启动，DisclaimerAccepted 未置位）");
+            var disc = new DisclaimerWindow();
+            disc.ShowDialog();
+            if (disc.Accepted)
+            {
+                ConfigStore.Current.DisclaimerAccepted = true;
+                var (ok, err) = ConfigStore.TrySave(ConfigStore.Current);
+                Logger.Log(ok ? "免责声明已同意并保存" : ("免责声明同意状态保存失败：" + err));
+            }
+        }
 
         _poller = new Poller();
         _poller.StatusChanged += s =>

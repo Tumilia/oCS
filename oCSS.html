@@ -122,6 +122,21 @@
   .egg-val { color: #555; }
   .egg-copy { margin-top: 22px; font-size: 13px; color: #888; text-align: left; }
   #eggHint { margin-top: 28px; text-align: center; font-size: 13px; color: #94a3b8; }
+  /* ===== 免责声明 ===== */
+  #discOverlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1100;
+    background: rgba(15, 23, 42, .55);
+    display: flex; align-items: center; justify-content: center;
+    animation: eggFade .3s ease;
+  }
+  #discCard {
+    background: #fff; border-radius: 14px; padding: 30px 36px; width: 640px; max-width: 92vw;
+    max-height: 86vh; overflow-y: auto;
+    box-shadow: 0 10px 44px rgba(15, 23, 42, .35);
+  }
+  #discCard h2 { font-size: 19px; margin: 0 0 16px; color: #0f172a; }
+  #discCard p { font-size: 13.5px; line-height: 1.9; color: #334155; margin: 0 0 12px; text-align: justify; }
+  #discBtn { width: 100%; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -167,7 +182,19 @@
     <div class="msg" id="formMsg"></div>
   </div>
 
-  <div class="footer">数据存储：TinyWebDB（tinywebdb.appinventor.space）· 本页面不会把密钥发送到除该服务器以外的任何地方</div>
+  <div class="footer">oCS v1.3 · 数据存储：TinyWebDB（tinywebdb.appinventor.space）· 本页面不会把密钥发送到除该服务器以外的任何地方</div>
+</div>
+
+<!-- 免责声明（首次启动必须同意；之后不再自动弹出） -->
+<div id="discOverlay" style="display:none">
+  <div id="discCard">
+    <h2>oCS 免责声明</h2>
+    <p>oCS 不提供任何数据存储服务，仅将用户填写的信息发送至用户自行配置的 TinyWebDB 服务器，并从该服务器读取通知数据。</p>
+    <p>本程序与任何 TinyWebDB 服务器、平台或服务提供商均无关，未获得其授权、合作或背书。</p>
+    <p>oCS 不会主动将密钥发送到用户所配置的 TinyWebDB 地址以外的位置；但本工具包含纯前端页面与本地运行程序，请自行妥善保管配置与密钥，不要在公用电脑上保存敏感凭据。</p>
+    <p>请用户自行评估使用风险。因 TinyWebDB 服务、网络环境、浏览器本地存储、第三方服务器或用户自身操作导致的数据泄露、数据丢失、服务中断或其他损失，oCS 及作者不承担责任。</p>
+    <button class="btn primary" id="discBtn" type="button">我已阅读并继续</button>
+  </div>
 </div>
 
 <!-- 发送状态窗口（淡入） -->
@@ -208,6 +235,7 @@
     </div>
     <div class="row">
       <button class="btn primary" id="devSave" type="button">💾 保存配置</button>
+      <button class="btn" id="devDiscBtn" type="button">📜 查看免责声明</button>
     </div>
     <div class="msg" id="devMsg"></div>
     <h3>运行日志 <span style="font-weight:normal;font-size:12px;color:var(--muted)">（保存在本机浏览器，最多 200 条）</span></h3>
@@ -236,6 +264,8 @@
 var $ = function (id) { return document.getElementById(id); };
 var LS_KEY = "ocs-sender-cfg";
 var LS_LOG_KEY = "ocs-sender-log";
+var DISCLAIMER_KEY = "ocs-disclaimer-accepted-sender";
+var disclaimerOpen = false;
 
 /* ---------- 内部日志（开发者窗口查看；不在主界面显示） ---------- */
 var LOG_MAX = 200;
@@ -522,7 +552,21 @@ function startShowPolling(id) {
   }, 2000);
 }
 
+/* ---------- 免责声明（首次必须同意；之后不再自动弹出） ---------- */
+function showDisclaimer() {
+  disclaimerOpen = true;
+  $("discOverlay").style.display = "flex";
+}
+function acceptDisclaimer() {
+  disclaimerOpen = false;
+  $("discOverlay").style.display = "none";
+  try { localStorage.setItem(DISCLAIMER_KEY, "1"); } catch (e) { /* 忽略 */ }
+  $("send").disabled = false;
+  log("免责声明已同意", "ok");
+}
+
 function sendNotice() {
+  if (disclaimerOpen) return; // 免责声明关闭前不允许操作
   var mess = $("mess").value.trim();
   var time = getDuration();
   setFormMsg("");
@@ -635,6 +679,8 @@ $("mess").addEventListener("keydown", function (e) {
 });
 $("eggOverlay").addEventListener("click", hideEasterEgg);
 $("devClose").addEventListener("click", hideDevWindow);
+$("discBtn").addEventListener("click", acceptDisclaimer);
+$("devDiscBtn").addEventListener("click", showDisclaimer);
 $("devSave").addEventListener("click", function () {
   var server = $("devServer").value.trim().replace(/\/+$/, "");
   var user = $("devUser").value.trim();
@@ -660,14 +706,22 @@ $("devLogClear").addEventListener("click", function () {
 });
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape") return;
+  if (disclaimerOpen) return; // 免责声明只能点按钮关闭
   if (devOpen) { hideDevWindow(); return; }
   if ($("eggOverlay").style.display === "flex") hideEasterEgg();
 });
 
 /* ---------- 启动 ---------- */
 loadLogBuf();
-loadCfg();
+loadCfg(); // 配置照常读取（不阻塞）
 markDurButtons("dur60");
+// 首次启动：弹出免责声明（同意前发送按钮禁用）
+var disclaimerAccepted = false;
+try { disclaimerAccepted = localStorage.getItem(DISCLAIMER_KEY) === "1"; } catch (e) { /* 忽略 */ }
+if (!disclaimerAccepted) {
+  showDisclaimer();
+  $("send").disabled = true;
+}
 log("oCS 发送端已就绪。导入连接配置 → 填写呼叫内容 → 点「发送呼叫」（快捷键 Ctrl+Enter）。");
 log("提示：接收端每隔几秒自动查询；show=1 的旧条目会被自动清理。日志在开发者窗口查看。");
 </script>

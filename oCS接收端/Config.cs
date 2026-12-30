@@ -20,6 +20,8 @@ public class AppConfig
     public int KeepHours { get; set; } = 24;
     /// <summary>清理策略：notice 最多保留最近 KeepMax 条（按 ts）。</summary>
     public int KeepMax { get; set; } = 100;
+    /// <summary>用户是否已同意免责声明（首次启动展示，之后不再自动弹出；同意前不启动接收）。</summary>
+    public bool DisclaimerAccepted { get; set; }
 
     [JsonIgnore]
     public bool IsConfigured =>

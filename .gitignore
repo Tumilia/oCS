@@ -1,0 +1,7 @@
+# 构建产物与部署副本不入库；发布产物请见 Releases
+bin/
+obj/
+publish/
+oCS Receiver/
+*.exe
+*.pdb

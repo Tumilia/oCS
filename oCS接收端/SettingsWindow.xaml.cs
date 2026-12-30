@@ -75,7 +75,8 @@ public partial class SettingsWindow : Window
             KeepHours = keepHours,
             KeepMax = keepMax,
             PasswordHash = passwordHash,
-            AutoStart = AutoStartCheck.IsChecked == true
+            AutoStart = AutoStartCheck.IsChecked == true,
+            DisclaimerAccepted = _cfg.DisclaimerAccepted // 保存配置不改变免责声明同意状态
         };
 
         AutoStart.Apply(next.AutoStart);
@@ -127,6 +128,8 @@ public partial class SettingsWindow : Window
             if (cfg == null) { ShowError("文件内容不是有效的配置对象。"); return; }
             if (!doc.RootElement.TryGetProperty("PasswordHash", out _))
                 cfg.PasswordHash = _cfg.PasswordHash; // 文件无密码字段 → 保留当前密码
+            if (!doc.RootElement.TryGetProperty("DisclaimerAccepted", out _))
+                cfg.DisclaimerAccepted = _cfg.DisclaimerAccepted; // 文件无免责声明字段 → 保留本机同意状态
             if (!ConfigStore.TryValidate(cfg, out var verr)) { ShowError("导入失败：" + verr); return; }
             AutoStart.Apply(cfg.AutoStart);
             var (ok, err) = ConfigStore.TrySave(cfg);
@@ -159,6 +162,11 @@ public partial class SettingsWindow : Window
         ErrorText.Foreground = System.Windows.Media.Brushes.Green;
         ErrorText.Text = "✅ 操作成功（记得点「保存」使配置生效；导入已即时生效）";
         ErrorText.Visibility = Visibility.Visible;
+    }
+
+    private void ShowDisclaimerBtn_Click(object sender, RoutedEventArgs e)
+    {
+        new DisclaimerWindow().Show();
     }
 
     private void CancelBtn_Click(object sender, RoutedEventArgs e) => Close();

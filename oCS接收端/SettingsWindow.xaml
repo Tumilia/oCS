@@ -57,6 +57,8 @@
 
             <TextBlock Text="③ 系统" FontSize="15" FontWeight="Bold" Foreground="#1D4ED8" Margin="0,18,0,10"/>
             <CheckBox x:Name="AutoStartCheck" Content="开机自启（登录 Windows 时自动运行，常驻托盘）" Margin="0,0,0,10"/>
+            <Button Content="📜 查看免责声明" Width="150" HorizontalAlignment="Left" Margin="0,0,0,4"
+                    Click="ShowDisclaimerBtn_Click"/>
 
             <TextBlock Text="④ 接收端密码（保护设置窗口）" FontSize="15" FontWeight="Bold" Foreground="#1D4ED8" Margin="0,8,0,10"/>
             <Grid>
