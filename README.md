@@ -262,7 +262,7 @@ Copyright（c） 阳阳o2418
 
 <div align="center">
 
-This is a Tumiliware
+This is a Tumiliware（品牌标记采用 <a href="LICENSE-TML">T.M.L. 许可</a>，CC0）
 
 <img src="art/tml-mark.png" width="32" alt="Tumilia">
 
