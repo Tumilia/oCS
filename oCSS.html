@@ -33,6 +33,11 @@
   }
   input:focus, textarea:focus { outline: 2px solid var(--blue); outline-offset: -1px; border-color: var(--blue); }
   textarea { resize: vertical; min-height: 74px; }
+  .mess-preview { min-height: 22px; padding: 6px 8px; margin-top: 6px; background: #f6f6f4;
+    border: 1px dashed #c9c4c0; border-radius: 6px; font-size: 14px; color: #7C2D12; font-weight: bold;
+    word-break: break-all; }
+  .mess-preview:empty { display: none; }
+  .mc-hint { font-size: 11px; color: #98938e; margin-top: 4px; line-height: 1.5; }
   .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
   .btn {
     border: none; border-radius: 8px; padding: 10px 18px; font-size: 15px;
@@ -165,6 +170,8 @@
       <div class="field" style="flex-basis:100%">
         <label for="mess">呼叫内容（必填）</label>
         <textarea id="mess" placeholder="例如：请张三同学到数学老师办公室一趟"></textarea>
+        <div id="messPreview" class="mess-preview"></div>
+        <div class="mc-hint">支持 Minecraft § 格式：§c 红 §a 绿 §l 粗体 §o 斜体 §n 下划线 §m 删除线 §k 乱码 §r 重置（§+代码）</div>
       </div>
     </div>
     <div class="row" style="align-items:center">
@@ -183,7 +190,7 @@
     <div class="msg" id="formMsg"></div>
   </div>
 
-  <div class="footer">oCS v1.3 · 数据存储：TinyWebDB（tinywebdb.appinventor.space）· 本页面不会把密钥发送到除该服务器以外的任何地方</div>
+  <div class="footer">oCS v1.4 · 数据存储：TinyWebDB（tinywebdb.appinventor.space）· 本页面不会把密钥发送到除该服务器以外的任何地方</div>
 </div>
 
 <!-- 免责声明（首次启动必须同意；之后不再自动弹出） -->
@@ -295,6 +302,63 @@ function log(msg, cls) {
 /* ---------- 连接配置（导入 → 本机浏览器记住） ---------- */
 var CFG = { server: "", user: "", secret: "", tag: "" };
 function cfgLoaded() { return !!(CFG.server && CFG.user && CFG.secret && CFG.tag); }
+/* ---------- Minecraft § 格式渲染（v1.4）---------- */
+var MC_COLORS = { "0":"#000000","1":"#0000AA","2":"#00AA00","3":"#00AAAA","4":"#AA0000",
+  "5":"#AA00AA","6":"#FFAA00","7":"#AAAAAA","8":"#555555","9":"#5555FF",
+  "a":"#55FF55","b":"#55FFFF","c":"#FF5555","d":"#FF55FF","e":"#FFFF55","f":"#FFFFFF" };
+var OBF_POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&@?!\u00a7\u00b1\u00d7\u00f7";
+function mcRender(raw, defaultColor) {
+  var html = "";
+  var color = defaultColor || "", bold = false, italic = false, underline = false, strike = false, obf = false;
+  var buf = "";
+  function flush() {
+    if (!buf) return;
+    var esc = buf.replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+    if (!color && !bold && !italic && !underline && !strike && !obf) { html += esc; buf = ""; return; }
+    var style = [], deco = [];
+    if (color) style.push("color:" + color);
+    if (bold) style.push("font-weight:bold");
+    if (italic) style.push("font-style:italic");
+    if (underline) deco.push("underline");
+    if (strike) deco.push("line-through");
+    if (deco.length) style.push("text-decoration:" + deco.join(" "));
+    html += '<span class="mc-seg' + (obf ? " mc-obf" : "") + '"'
+         + (style.length ? ' style="' + style.join(";") + '"' : "") + ">" + esc + "</span>";
+    buf = "";
+  }
+  for (var i = 0; i < raw.length; i++) {
+    var ch = raw[i];
+    if (ch === "\u00a7" && i + 1 < raw.length) {
+      flush();
+      var code = raw[++i].toLowerCase();
+      if (MC_COLORS[code]) color = MC_COLORS[code];
+      else if (code === "l") bold = true;
+      else if (code === "o") italic = true;
+      else if (code === "n") underline = true;
+      else if (code === "m") strike = true;
+      else if (code === "k") obf = true;
+      else if (code === "r") { color = defaultColor || ""; bold = italic = underline = strike = obf = false; }
+    } else buf += ch;
+  }
+  flush();
+  return html;
+}
+var _obfTimer = null;
+function mcStartObfTicker(rootEl) {
+  function tick() {
+    var nodes = rootEl.querySelectorAll(".mc-obf");
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i], s = "", j;
+      for (j = 0; j < n.textContent.length; j++)
+        s += OBF_POOL[Math.floor(Math.random() * OBF_POOL.length)];
+      n.textContent = s;
+    }
+  }
+  if (_obfTimer) { clearInterval(_obfTimer); _obfTimer = null; }
+  if (rootEl.querySelector(".mc-obf")) { tick(); _obfTimer = setInterval(tick, 160); }
+}
 function serviceUrl() { return CFG.server + "/webdb-" + CFG.user + "-" + CFG.secret; }
 function loadCfg() {
   try {
@@ -663,6 +727,14 @@ function hideEasterEgg() { $("eggOverlay").style.display = "none"; }
 
 /* ---------- 事件绑定 ---------- */
 $("send").addEventListener("click", sendNotice);
+/* § 格式实时预览（v1.4） */
+function updateMessPreview() {
+  var raw = $("mess").value;
+  $("messPreview").innerHTML = raw ? mcRender(raw, "") : "";
+  mcStartObfTicker($("messPreview"));
+}
+$("mess").addEventListener("input", updateMessPreview);
+updateMessPreview();
 $("sendClose").addEventListener("click", closeSendStatus);
 $("importCfg").addEventListener("click", function () { $("importFile").click(); });
 $("importFile").addEventListener("change", function () {

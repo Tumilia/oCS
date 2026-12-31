@@ -80,7 +80,7 @@ public partial class App
 
         ConfigStore.Load();
         Logger.Configure(ConfigStore.Current.Secret, ConfigStore.Current.User);
-        Logger.Log($"=== oCS 接收端启动（v1.3，已配置={ConfigStore.Current.IsConfigured}，--settings={_openSettingsOnStart}）===");
+        Logger.Log($"=== oCS 接收端启动（v1.4，已配置={ConfigStore.Current.IsConfigured}，--settings={_openSettingsOnStart}）===");
 
         CreateTray();
         StartIpcListener();
