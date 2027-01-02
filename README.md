@@ -12,7 +12,7 @@
 ## 特性
 
 * 🖥 **三种客户端**：网页发送端（单文件 HTML）、桌面接收端（Windows 托盘程序）、网页接收端（单文件 HTML）
-* ☁️ **轻量存储**：基于 TinyWebDB（`tinywebdb.appinventor.space`），无需自建服务器
+* ☁️ **轻量存储**：兼容 TinyWebDB 协议——默认用官方免费服务（`tinywebdb.appinventor.space`），也可配置任何自建 / 第三方 TinyWebDB 服务器（浏览器端需服务器支持跨域）
 * 📢 **呼叫墙**：多条通知同时显示（桌面端同一窗口内堆叠卡片；网页端多卡片），互不排队
 * ⏰ **强制显示**：指定时长内不可关闭，时间到后卡片保留、转为可手动关闭
 * ✍️ **仅展示模式**：时长留空或 0 的呼叫随时可手动关闭、不自动消失
@@ -38,10 +38,14 @@ oCS/
 
 ## 快速开始
 
-### ① 申请数据库
+### ① 准备数据存储
 
-打开 [tinywebdb.appinventor.space](https://tinywebdb.appinventor.space) 注册并申请数据库地址，
+最简单的方式：打开 [tinywebdb.appinventor.space](https://tinywebdb.appinventor.space) 注册并申请数据库地址，
 得到**用户名**和**密钥**（secret）。网站提供共享测试账号（用户名 `share`、密钥 `everyone`），可先走通流程。
+
+也可以使用任何兼容 TinyWebDB 协议的服务器（含自建）：把三端配置里的服务器地址换成自己的即可，
+协议见下文「通信协议」。浏览器端（发送端 / 网页接收端）要求服务器返回跨域头
+（`Access-Control-Allow-Origin: *`）；桌面接收端无此要求。
 
 ### ② 部署桌面接收端（教室电脑）
 
@@ -222,7 +226,7 @@ powershell -ExecutionPolicy Bypass -File tools\\test-v13.ps1 -ExeDir D:\\oCS接�
 |现象|处理|
 |-|-|
 |发送/接收报 HTTP 404|用户名或密钥不对，检查连接配置|
-|请求超时|检查能否访问 tinywebdb.appinventor.space|
+|请求超时|检查能否访问你配置的数据存储服务器|
 |教室电脑不弹窗|右键托盘 → 显示状态：看「未展示」计数与最近错误；打开日志排查|
 |首次启动很慢|杀毒引擎正在扫描新文件，稍等；长期可加白名单|
 |双击 exe 没反应/被拦截|检查杀毒软件隔离区；确认系统为 Windows 10 64 位+|

@@ -151,7 +151,7 @@
   </div>
   <div id="wall"><div class="wall-empty" id="wallEmpty">⏳ 等待呼叫…（配置完成并连接成功后，新呼叫会出现在这里）</div></div>
 
-  <div class="footer">oCS v1.4 网页接收端 · 数据存储：TinyWebDB（tinywebdb.appinventor.space）· 展示后自动回写 show=1 · 定期清理已展示超过 24 小时 / 超出最近 100 条的旧条目</div>
+  <div class="footer">oCS v1.4 网页接收端 · 数据存储：<span id="footServer">你配置的数据存储服务器</span> · 展示后自动回写 show=1 · 定期清理已展示超过 24 小时 / 超出最近 100 条的旧条目</div>
 </div>
 
 <!-- 免责声明（首次启动必须同意；之后不再自动弹出） -->
@@ -192,7 +192,12 @@ function loadCfg() {
 function persistCfg() {
   try { localStorage.setItem(LS_CFG, JSON.stringify(CFG)); } catch (e) { /* 忽略 */ }
 }
+function refreshFooterServer() {
+  var el = $("footServer");
+  if (el) el.textContent = CFG.server ? "你配置的数据存储服务器（" + CFG.server.replace(/^https?:\/\//, "") + "）" : "你配置的数据存储服务器（尚未配置）";
+}
 function refreshCfgSummary() {
+  refreshFooterServer();
   var el = $("cfgSummary");
   if (!cfgLoaded()) {
     el.innerHTML = '<div class="cfg-empty">⚠ 尚未导入连接配置——请导入配置文件，或点「手工配置」直接填写。</div>';
