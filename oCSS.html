@@ -38,6 +38,10 @@
     word-break: break-all; }
   .mess-preview:empty { display: none; }
   .mc-hint { font-size: 11px; color: #98938e; margin-top: 4px; line-height: 1.5; }
+  .mc-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .mc-chips .chip { border: 1px solid #ddd8d3; background: #fbfaf9; border-radius: 10px;
+    padding: 2px 8px; font-size: 12px; cursor: pointer; color: inherit; font-family: inherit; }
+  .mc-chips .chip:hover { border-color: var(--blue); background: #f2f6fd; }
   .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
   .btn {
     border: none; border-radius: 8px; padding: 10px 18px; font-size: 15px;
@@ -171,7 +175,8 @@
         <label for="mess">呼叫内容（必填）</label>
         <textarea id="mess" placeholder="例如：请张三同学到数学老师办公室一趟"></textarea>
         <div id="messPreview" class="mess-preview"></div>
-        <div class="mc-hint">支持 Minecraft § 格式：§c 红 §a 绿 §l 粗体 §o 斜体 §n 下划线 §m 删除线 §k 乱码 §r 重置（§+代码）</div>
+        <div class="mc-hint">点击插入格式代码（Minecraft § 语法）：</div>
+        <div class="mc-chips" id="mcChips"></div>
       </div>
     </div>
     <div class="row" style="align-items:center">
@@ -733,6 +738,44 @@ function hideEasterEgg() { $("eggOverlay").style.display = "none"; }
 /* ---------- 事件绑定 ---------- */
 $("send").addEventListener("click", sendNotice);
 /* § 格式实时预览（v1.4） */
+var MC_CHIPS = [
+  ["0", "黑"], ["1", "深蓝"], ["2", "深绿"], ["3", "青"], ["4", "深红"], ["5", "紫"],
+  ["6", "金"], ["7", "灰"], ["8", "深灰"], ["9", "亮蓝"], ["a", "亮绿"], ["b", "亮青"],
+  ["c", "亮红"], ["d", "粉"], ["e", "黄"], ["f", "白"]
+];
+var MC_STYLE_CHIPS = [["l", "粗体"], ["o", "斜体"], ["n", "下划线"], ["m", "删除线"], ["k", "乱码"], ["r", "重置"]];
+(function buildMcChips() {
+  var box = $("mcChips");
+  if (!box) return;
+  function chip(code, label, style) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.setAttribute("data-code", "\u00a7" + code);
+    b.innerHTML = '<span style="' + style + '">\u00a7' + code + "</span> " + label;
+    b.addEventListener("click", function () { insertAtCursor($("mess"), b.getAttribute("data-code")); });
+    box.appendChild(b);
+  }
+  MC_CHIPS.forEach(function (p) {
+    chip(p[0], p[1], "color:" + (MC_COLORS[p[0]] || "#333"));
+  });
+  MC_STYLE_CHIPS.forEach(function (p) {
+    var st = { l: "font-weight:bold", o: "font-style:italic",
+               n: "text-decoration:underline", m: "text-decoration:line-through",
+               k: "font-family:monospace", r: "" }[p[0]];
+    chip(p[0], p[1], st);
+  });
+})();
+function insertAtCursor(ta, text) {
+  if (!ta) return;
+  var s = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+  var e = ta.selectionEnd == null ? ta.value.length : ta.selectionEnd;
+  ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
+  var p = s + text.length;
+  try { ta.selectionStart = ta.selectionEnd = p; } catch (err) { /* 忽略 */ }
+  ta.focus();
+  updateMessPreview();
+}
 function updateMessPreview() {
   var raw = $("mess").value;
   $("messPreview").innerHTML = raw ? mcRender(raw, "") : "";
